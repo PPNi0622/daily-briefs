@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Turn daily brief JSON files into one Hugo Markdown post per day."""
+"""Turn daily brief JSON files into one AstroPaper Markdown post per day."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from collections import defaultdict
 from pathlib import Path
 
 DATA_DIR = Path("/workspace/digest-email/out")
-POSTS_DIR = Path(__file__).resolve().parent / "content" / "posts"
+POSTS_DIR = Path(__file__).resolve().parent / "src" / "content" / "posts"
 
 # filename suffix -> (section heading, tag)
 TOPICS = [
@@ -152,9 +152,11 @@ def render_post(date_str: str, day_briefs: dict[str, dict]) -> str:
     front = [
         "---",
         f"title: {yaml_quote(title)}",
-        f"date: {date_str}T08:00:00-08:00",
-        f"summary: {yaml_quote(summary)}",
+        f"pubDatetime: {date_str}T08:00:00-08:00",
         f"description: {yaml_quote(summary)}",
+        "draft: false",
+        "hideEditPost: true",
+        "timezone: America/Los_Angeles",
         "tags:",
     ]
     for tag in tags:

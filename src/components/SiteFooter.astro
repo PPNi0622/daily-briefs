@@ -1,0 +1,16 @@
+---
+import config from "@/config";
+import { url } from "@/utils/sections";
+---
+
+<footer class="footer">
+  <div class="wrap">
+    <span>{config.site.title} · {config.site.description}</span>
+    <nav aria-label="页脚">
+      <a href={url("archives/")}>归档</a>
+      <a href={url("tags/")}>标签</a>
+      <a href={url("search/")}>搜索</a>
+      <a href={url("rss.xml")}>RSS</a>
+    </nav>
+  </div>
+</footer>

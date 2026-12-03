@@ -1,0 +1,29 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { issueDate, postUrl, SECTION_LABELS } from "@/utils/sections";
+
+type Props = { post: CollectionEntry<"posts"> };
+const { post } = Astro.props;
+const d = issueDate(post);
+const aiIntro = post.data.sections.find(s => s.key === "ai")?.intro;
+const snippet = aiIntro ? `AI：${aiIntro}` : post.data.description;
+---
+
+<a class="card issue" href={postUrl(post)}>
+  <div class="issue-top">
+    <time datetime={d.iso}>{d.long}</time>
+    <span>{d.weekday}</span>
+  </div>
+  <h3>{post.data.title}</h3>
+  <p class="snippet">{snippet}</p>
+  <div class="mini-chips">
+    {
+      post.data.sections.map(s => (
+        <span class:list={["mini-chip", `sec-${s.key}`]}>
+          <i class="dot"></i>
+          {SECTION_LABELS[s.key] ?? s.heading} {s.items.length}
+        </span>
+      ))
+    }
+  </div>
+</a>

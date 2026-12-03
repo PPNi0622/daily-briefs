@@ -145,6 +145,47 @@ def render_section(heading: str, brief: dict) -> str:
     return "\n".join(parts).rstrip() + "\n"
 
 
+def build_sections(day_briefs: dict[str, dict]) -> list[dict]:
+    """Structured copy of the briefs (exact text) for the custom post layout."""
+    sections: list[dict] = []
+    for suffix, heading, _tag in TOPICS:
+        brief = day_briefs.get(suffix)
+        if not brief:
+            continue
+        stats = []
+        for row in brief.get("stats") or []:
+            if isinstance(row, dict):
+                stats.append(
+                    {
+                        "label": str(row.get("label") or ""),
+                        "value": str(row.get("value") or ""),
+                        "change": str(row.get("change") or ""),
+                    }
+                )
+        items = []
+        for item in brief.get("items") or []:
+            if isinstance(item, dict):
+                items.append(
+                    {
+                        "title": str(item.get("title") or ""),
+                        "summary": str(item.get("summary") or ""),
+                        "url": str(item.get("url") or ""),
+                        "sourceName": str(item.get("sourceName") or ""),
+                        "tag": str(item.get("tag") or ""),
+                    }
+                )
+        sections.append(
+            {
+                "key": suffix,
+                "heading": heading,
+                "intro": str(brief.get("intro") or "").strip(),
+                "stats": stats,
+                "items": items,
+            }
+        )
+    return sections
+
+
 def render_post(date_str: str, day_briefs: dict[str, dict]) -> str:
     tags = [tag for suffix, _heading, tag in TOPICS if suffix in day_briefs]
     summary = combine_summary(day_briefs)
@@ -157,6 +198,7 @@ def render_post(date_str: str, day_briefs: dict[str, dict]) -> str:
         "draft: false",
         "hideEditPost: true",
         "timezone: America/Los_Angeles",
+        f"sections: {json.dumps(build_sections(day_briefs), ensure_ascii=False)}",
         "tags:",
     ]
     for tag in tags:

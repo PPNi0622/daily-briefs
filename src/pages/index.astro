@@ -1,123 +1,86 @@
 ---
 import { getCollection } from "astro:content";
-import { getRelativeLocaleUrl } from "astro:i18n";
-import IconRss from "@/assets/icons/IconRss.svg";
-import IconArrowRight from "@/assets/icons/IconArrowRight.svg";
 import Layout from "@/layouts/Layout.astro";
-import Header from "@/components/Header.astro";
-import Footer from "@/components/Footer.astro";
-import Socials from "@/components/Socials.astro";
-import Card from "@/components/Card.astro";
-import LinkButton from "@/components/LinkButton.astro";
+import IssueCard from "@/components/IssueCard.astro";
 import { getSortedPosts } from "@/utils/getSortedPosts";
-import { useTranslations } from "@/i18n";
+import { issueDate, postUrl, SECTION_LABELS, totalItems, url } from "@/utils/sections";
 import config from "@/config";
 
-const { socials, posts: postsConfig } = config;
-
-const locale = Astro.currentLocale ?? config.site.lang;
-const t = useTranslations(locale);
-
-const posts = await getCollection("posts");
-const sortedPosts = getSortedPosts(posts);
-const featuredPosts = sortedPosts.filter(({ data }) => data.featured);
-const recentPosts = sortedPosts.filter(({ data }) => !data.featured);
-const homePath = getRelativeLocaleUrl(locale, "");
+const posts = getSortedPosts(await getCollection("posts", ({ data }) => !data.draft));
+const [latest, ...rest] = posts;
+const ld = latest ? issueDate(latest) : null;
 ---
 
-<Layout>
-  <Header />
-  <main
-    id="main-content"
-    data-layout="index"
-    data-home-path={homePath}
-    class="app-layout my-1"
-  >
-    <section id="hero" class="border-border border-b pt-8 pb-6">
-      <h1 class="my-4 inline-block text-4xl font-bold sm:my-8 sm:text-5xl">
-        {config.site.title}
-      </h1>{" "}
-      <a
-        target="_blank"
-        href={`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}rss.xml`}
-        class="inline-block"
-        aria-label="RSS Feed"
-        title="RSS Feed"
-      >
-        <IconRss
-          width={20}
-          height={20}
-          class="stroke-accent scale-125 stroke-3 rtl:-rotate-90"
-        />
-        <span class="sr-only">RSS Feed</span>
-      </a>
-
-      <p>{config.site.description}</p>
-      {
-        socials.length > 0 && (
-          <div class="mt-4 flex max-sm:flex-col sm:items-center">
-            <div class="me-2 mb-1 whitespace-nowrap sm:mb-0">
-              {t.home.socialLinks}:
-            </div>
-            <Socials />
-          </div>
-        )
-      }
+<Layout title={config.site.title} description={config.site.description}>
+  <main id="main-content">
+    <section class="hero">
+      <div class="wrap">
+        <span class="eyebrow">
+          <i class="pulse"></i>
+          {posts.length} 期简报{ld ? ` · 最近更新 ${ld.long}` : ""}
+        </span>
+        <h1>{config.site.title}</h1>
+        <p class="tagline">{config.site.description}</p>
+        <div class="topic-row">
+          {
+            Object.entries(SECTION_LABELS).map(([k, label]) => (
+              <span class={`topic-chip sec-${k}`}>
+                <i class="dot"></i>
+                {label}
+              </span>
+            ))
+          }
+        </div>
+      </div>
     </section>
 
-    {
-      featuredPosts.length > 0 && (
-        <section
-          id="featured"
-          class:list={[
-            "pt-12 pb-6",
-            { "border-border border-b": recentPosts.length > 0 },
-          ]}
-        >
-          <h2 class="text-2xl font-semibold tracking-wide">
-            {t.home.featured}
-          </h2>
-          <ul>
-            {featuredPosts.map(data => (
-              <Card variant="h3" {...data} />
-            ))}
-          </ul>
-        </section>
-      )
-    }
+    <div class="wrap">
+      {
+        latest && ld && (
+          <a class="card featured" href={postUrl(latest)}>
+            <div class="featured-head">
+              <div>
+                <span class="badge">
+                  <b>最新一期</b>
+                  <time datetime={ld.iso}>{ld.long} · {ld.weekday}</time>
+                </span>
+                <h2>{latest.data.title}</h2>
+              </div>
+              <span class="cta">
+                阅读全部 {totalItems(latest.data.sections)} 条 <span aria-hidden="true">→</span>
+              </span>
+            </div>
+            <div class="tile-grid">
+              {latest.data.sections.map(s => (
+                <div class={`tile sec-${s.key}`}>
+                  <div class="tile-top">
+                    <span class="tile-name">
+                      <i class="dot"></i>
+                      {SECTION_LABELS[s.key] ?? s.heading}
+                    </span>
+                    <span class="tile-count">{s.items.length} 条</span>
+                  </div>
+                  <p class="tile-hl">{s.items[0]?.title ?? s.intro}</p>
+                </div>
+              ))}
+            </div>
+          </a>
+        )
+      }
 
-    {
-      recentPosts.length > 0 && (
-        <section id="recent-posts" class="pt-12 pb-6">
-          <h2 class="text-2xl font-semibold tracking-wide">
-            {t.home.recentPosts}
-          </h2>
-          <ul>
-            {recentPosts.slice(0, postsConfig.perIndex).map(data => (
-              <Card variant="h3" {...data} />
-            ))}
-          </ul>
-        </section>
-      )
-    }
-
-    <div class="my-8 text-center">
-      <LinkButton href={getRelativeLocaleUrl(locale, "posts")}>
-        {t.home.allPosts}
-        <IconArrowRight class="inline-block rtl:-rotate-180" />
-      </LinkButton>
+      {
+        rest.length > 0 && (
+          <>
+            <div class="section-title">
+              <h2>往期简报</h2>
+              <a href={url("archives/")}>全部归档 →</a>
+            </div>
+            <div class="issue-grid" style="padding-bottom:72px">
+              {rest.map(post => <IssueCard post={post} />)}
+            </div>
+          </>
+        )
+      }
     </div>
   </main>
-  <Footer />
 </Layout>
-
-<script>
-  document.addEventListener("astro:page-load", () => {
-    const indexLayout = (document.querySelector("#main-content") as HTMLElement)
-      ?.dataset;
-    const baseRoot = import.meta.env.BASE_URL.replace(/\/?$/, "/");
-    if (indexLayout?.layout) {
-      sessionStorage.setItem("backUrl", indexLayout.homePath ?? baseRoot);
-    }
-  });
-</script>

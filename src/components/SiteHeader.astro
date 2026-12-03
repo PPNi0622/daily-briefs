@@ -1,0 +1,44 @@
+---
+import config from "@/config";
+import { url } from "@/utils/sections";
+
+const { active = "" } = Astro.props as { active?: string };
+const links = [
+  { key: "issues", href: url("posts/"), label: "简报" },
+  { key: "archives", href: url("archives/"), label: "归档" },
+  { key: "tags", href: url("tags/"), label: "标签", hideSm: true },
+];
+---
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href={url("")}>
+      <span class="brand-mark" aria-hidden="true"></span>
+      {config.site.title}
+    </a>
+    <nav class="nav-links" aria-label="主导航">
+      {
+        links.map(l => (
+          <a
+            href={l.href}
+            class={l.hideSm ? "nav-hide-sm" : undefined}
+            aria-current={active === l.key ? "page" : undefined}
+          >
+            {l.label}
+          </a>
+        ))
+      }
+      <span class="nav-sep nav-hide-sm" aria-hidden="true"></span>
+      <a class="icon-btn" href={url("search/")} aria-label="搜索" aria-current={active === "search" ? "page" : undefined}>
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+      </a>
+      <a class="icon-btn nav-hide-sm" href={url("rss.xml")} aria-label="RSS 订阅">
+        <svg viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9"></path><path d="M4 4a16 16 0 0 1 16 16"></path><circle cx="5" cy="19" r="1"></circle></svg>
+      </a>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="切换明暗主题">
+        <svg class="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+        <svg class="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
+      </button>
+    </nav>
+  </div>
+</header>

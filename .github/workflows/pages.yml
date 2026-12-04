@@ -35,8 +35,26 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Fonts are fetched from Google at build time and cached here.
+      # Restoring the cache avoids a hard failure when fonts.gstatic.com is unreachable.
+      - name: Cache Astro fonts
+        uses: actions/cache@v4
+        with:
+          path: node_modules/.astro/fonts
+          key: astro-fonts-${{ hashFiles('astro.config.ts') }}
+          restore-keys: |
+            astro-fonts-
+
       - name: Build
-        run: pnpm run build
+        run: |
+          for attempt in 1 2 3; do
+            if pnpm run build; then
+              exit 0
+            fi
+            echo "Build failed on attempt ${attempt}, retrying in 20s..."
+            sleep 20
+          done
+          exit 1
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

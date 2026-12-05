@@ -5,6 +5,10 @@ set -euo pipefail
 cd "$(dirname "$0")"
 export PATH="${HOME}/bin:${PATH}"
 
+if [ ! -d node_modules ]; then
+  pnpm install --frozen-lockfile
+fi
+
 python3 gen.py
 
 git add src/content/posts/*.md

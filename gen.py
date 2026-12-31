@@ -212,19 +212,39 @@ def render_post(date_str: str, day_briefs: dict[str, dict]) -> str:
     return "\n".join(front) + "\n\n" + "\n".join(body_sections)
 
 
+def restore_archived_topics(path: Path, day_briefs: dict[str, dict]) -> dict[str, dict]:
+    """Retain published topics when their local source JSON is no longer available."""
+    if not path.exists():
+        return day_briefs
+    merged = dict(day_briefs)
+    lines = path.read_text(encoding="utf-8").splitlines()
+    if not lines or lines[0] != "---":
+        return merged
+    for line in lines[1:]:
+        if line == "---":
+            break
+        if line.startswith("sections: "):
+            for section in json.loads(line[len("sections: "):]):
+                key = section["key"]
+                if key in TOPIC_BY_SUFFIX and not merged.get(key):
+                    merged[key] = section
+            break
+    return merged
+
+
 def main() -> int:
     briefs = load_briefs()
     POSTS_DIR.mkdir(parents=True, exist_ok=True)
-    for path in POSTS_DIR.glob("*.md"):
-        if re.match(r"^\d{4}-\d{2}-\d{2}\.md$", path.name):
-            path.unlink()
 
     if not briefs:
         print("no brief JSON files found", file=sys.stderr)
         return 1
 
+    # Update available dates in place; keep archived posts whose source JSON
+    # has already been removed locally.
     for date_str, day_briefs in briefs.items():
         path = POSTS_DIR / f"{date_str}.md"
+        day_briefs = restore_archived_topics(path, day_briefs)
         path.write_text(render_post(date_str, day_briefs), encoding="utf-8")
         print(f"wrote {path.name} ({len(day_briefs)} topics)")
     print(f"generated {len(briefs)} posts")
